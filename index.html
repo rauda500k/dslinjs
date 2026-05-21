@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descargador Universal de Medios</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            border-top-color: #3498db;
+            -webkit-animation: spinner 1.5s linear infinite;
+            animation: spinner 1.5s linear infinite;
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4 text-gray-800">
+
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">📥 Descargador Universal</h1>
+            <p class="text-gray-500">TikTok (Sin marca de agua), YouTube, Instagram y Facebook</p>
+        </div>
+
+        <div class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Enlace del video</label>
+                <input type="url" id="urlInput" placeholder="Ej: https://www.tiktok.com/@usuario/video/123..." 
+                       class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Plataforma</label>
+                    <select id="platformSelect" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="auto">Autodetectar</option>
+                        <option value="tiktok">TikTok</option>
+                        <option value="youtube">YouTube</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="facebook">Facebook</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Formato</label>
+                    <select id="formatSelect" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <optgroup label="Video">
+                            <option value="mp4">MP4 (Estándar)</option>
+                            <option value="webm">WebM (Máxima Calidad)</option>
+                        </optgroup>
+                        <optgroup label="Audio">
+                            <option value="mp3">MP3 (Audio estándar)</option>
+                            <option value="flac">FLAC (Audio sin pérdida)</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Calidad</label>
+                    <select id="qualitySelect" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="max">Máxima (4K/HD)</option>
+                        <option value="1080">1080p (FHD)</option>
+                        <option value="720">720p (HD)</option>
+                        <option value="480">480p (SD)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="downloadBtn" onclick="processDownload()" 
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-colors flex justify-center items-center gap-2">
+                <span>Generar Enlace de Descarga</span>
+            </button>
+        </div>
+
+        <div id="resultArea" class="mt-8 hidden">
+            <hr class="mb-6 border-gray-200">
+            <div id="loading" class="hidden flex flex-col items-center justify-center py-4">
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mb-4"></div>
+                <p class="text-gray-500 font-medium">Extrayendo enlaces desde la API...</p>
+            </div>
+            
+            <div id="successResult" class="hidden bg-green-50 p-6 rounded-lg border border-green-200 text-center">
+                <h3 class="text-lg font-bold text-green-800 mb-2">¡Medio procesado con éxito!</h3>
+                <p class="text-sm text-green-600 mb-4" id="resultDetails"></p>
+                <a href="#" id="finalDownloadLink" class="inline-block bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">
+                    ⬇️ Descargar Archivo
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function processDownload() {
+            const urlInput = document.getElementById('urlInput').value.trim();
+            const format = document.getElementById('formatSelect').value;
+            
+            if (!urlInput) {
+                alert('Por favor, ingresa un enlace válido.');
+                return;
+            }
+
+            // Configuración de interfaz en carga
+            document.getElementById('resultArea').classList.remove('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('successResult').classList.add('hidden');
+            document.getElementById('downloadBtn').disabled = true;
+            document.getElementById('downloadBtn').classList.add('opacity-50');
+
+            // Datos de la API extraídos de tu cuenta
+            const apiKey = 'ac26076d63msh0d244565e82bc8dp1b9cc4jsn984677f8a049'; 
+            const apiHost = 'auto-download-all-in-one.p.rapidapi.com'; 
+            const apiUrl = 'https://auto-download-all-in-one.p.rapidapi.com/v1/social/autolink';
+
+            const options = {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-RapidAPI-Key': apiKey,
+                    'X-RapidAPI-Host': apiHost
+                },
+                body: JSON.stringify({
+                    url: urlInput
+                })
+            };
+
+            try {
+                const response = await fetch(apiUrl, options);
+                const data = await response.json();
+
+                document.getElementById('loading').classList.add('hidden');
+                console.log("Respuesta API:", data);
+
+                let finalUrl = null;
+
+                // Verificamos si la respuesta contiene datos exitosos
+                if (data && (data.success || data.url || data.video || data.audio)) {
+                    if (format === 'mp3' || format === 'flac') {
+                        finalUrl = data.audio || (data.links && data.links.audio) || data.url;
+                    } else {
+                        finalUrl = data.video || data.hd || data.no_watermark || (data.links && data.links.video) || data.url;
+                    }
+                }
+
+                if (finalUrl) { 
+                    document.getElementById('successResult').classList.remove('hidden');
+                    document.getElementById('resultDetails').innerText = `Enlace generado listo para descargar.`;
+                    
+                    const botonFinal = document.getElementById('finalDownloadLink');
+                    botonFinal.href = finalUrl;
+                    botonFinal.target = "_blank"; 
+                } else {
+                    if (data && data.message) {
+                        alert('Error de la API: ' + data.message);
+                    } else {
+                        alert('La API no devolvió un enlace directo estable. Revisa la consola (F12).');
+                    }
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error de conexión o fallo interno al leer la respuesta.');
+                document.getElementById('loading').classList.add('hidden');
+            } finally {
+                document.getElementById('downloadBtn').disabled = false;
+                document.getElementById('downloadBtn').classList.remove('opacity-50');
+            }
+        }
+    </script>
+</body>
+</html>
